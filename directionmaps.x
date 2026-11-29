@@ -1,9 +1,5 @@
 #import <Foundation/Foundation.h>
-
-@interface VKMapModel : NSObject
-- (int)mapType;
-- (void)forceMapType:(int)type;
-@end
+#import <objc/runtime.h>
 
 @interface MNGuidanceSignsDisplay : NSObject
 - (void)setCurrentRoadDescription:(NSString *)description;
@@ -38,8 +34,6 @@
 
 @interface MNLocation : NSObject
 - (VKAttributedRouteMatch *)routeMatch;
-- (BOOL)locationUnreliable;
-- (NSString *)roadName;
 @end
 
 @interface MNNavigator : NSObject
@@ -79,25 +73,29 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
 }
 
 - (void)configureTileSources { // disabling the realistic tiles, so it just displays the regular tiles. this stops it from transitioning to the dead tiles, rather than actually patching it.
-    Ivar iv = class_getInstanceVariable(object_getClass(self), "_activeMapLayers");
-    if (iv) {
-        char *layers = (char *)(__bridge void *)self + ivar_getOffset(iv);
-        for (int row = 0; row < 3; row++) {
-            char *r = layers + row * 26;
-            if (r[10]) {
-                r[2] = 1;
-                r[6] = 1;
-                r[8] = 1;
-                r[9] = 1;
-            }
+    Ivar ivar = class_getInstanceVariable(object_getClass(self), "_activeMapLayers");
+    const char *type = ivar ? ivar_getTypeEncoding(ivar) : NULL;
+    if (type && strchr(type + 1, '[')) {
+        int layerCount = atoi(strchr(type + 1, '[') + 1); // cause for some reason on 6.1.3 there's 27 layers now instead of 26 on 6.1.2 and prob earlier
+        for (int mode = 0; mode < 3; mode++) {
+            char *layers = (char *)(__bridge void *)self + ivar_getOffset(ivar) + mode * layerCount;
+            if (layers[10]) layers[2] = layers[6] = layers[8] = layers[9] = 1;
         }
     }
     %orig;
 }
 
-- (void)activeTileGroupChanged:(id)arg { // to make it stay in the patched tiles even after driving out of the currently cached/loaded area
-    %orig;
-    [self forceMapType:[self mapType]];
+// this originally stops the tiles from downloading in driving view. this probably also explains why it makes a bunch of style 18 requests before i even start the route. it's pre-downloading all the tiles along the route. this could work!
+- (BOOL)tileProviderMayUseNetwork:(id)provider {
+    return YES;
+}
+
+%end
+
+%hook VKTileProvider
+
+- (void)setTileSource:(id)source forMapLayer:(unsigned int)layer optional:(BOOL)optional {
+    %orig(source, layer, layer == 2048 ? YES : optional); // make 2048 optional cause its the realistic layer, no longer on the server. a tile won't show at all until all the required layers have loaded in.
 }
 
 %end
