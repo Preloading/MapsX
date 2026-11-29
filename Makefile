@@ -17,6 +17,7 @@ MapsX_FILES = Tweak.x \
 			GEONewerClasses.m \
 			GEOShieldMappingManager.m \
 			shieldmap-protobuf/GEOXShieldMap.m \
+			searchattribution.x \
 			attribution.x \
 			pois.x \
 			polygons.xm \

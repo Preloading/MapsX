@@ -47,6 +47,7 @@ NSString *URLPatches(NSString *baseURL) {
 %hook GEOActiveTileSet
 -(NSString*)baseURL {
     NSString *baseURL = %orig;
+    NSLog(@"baseURL -> %@", baseURL);
     return URLPatches(baseURL);
 }
 
