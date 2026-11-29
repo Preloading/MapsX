@@ -88,6 +88,11 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     %orig;
 }
 
+// this originally stops the tiles from downloading in driving view. this probably also explains why it makes a bunch of style 18 requests before i even start the route. it's pre-downloading all the tiles along the route. this could work!
+- (BOOL)tileProviderMayUseNetwork:(id)provider {
+    return YES;
+}
+
 %end
 
 %hook VKTileProvider
