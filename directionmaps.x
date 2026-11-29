@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <objc/runtime.h>
 
 @interface MNGuidanceSignsDisplay : NSObject
 - (void)setCurrentRoadDescription:(NSString *)description;
@@ -72,17 +73,13 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
 }
 
 - (void)configureTileSources { // disabling the realistic tiles, so it just displays the regular tiles. this stops it from transitioning to the dead tiles, rather than actually patching it.
-    Ivar iv = class_getInstanceVariable(object_getClass(self), "_activeMapLayers");
-    if (iv) {
-        char *layers = (char *)(__bridge void *)self + ivar_getOffset(iv);
-        for (int row = 0; row < 3; row++) {
-            char *r = layers + row * 26;
-            if (r[10]) {
-                r[2] = 1;
-                r[6] = 1;
-                r[8] = 1;
-                r[9] = 1;
-            }
+    Ivar ivar = class_getInstanceVariable(object_getClass(self), "_activeMapLayers");
+    const char *type = ivar ? ivar_getTypeEncoding(ivar) : NULL;
+    if (type && strchr(type + 1, '[')) {
+        int layerCount = atoi(strchr(type + 1, '[') + 1); // cause for some reason on 6.1.3 there's 27 layers now instead of 26 on 6.1.2 and prob earlier
+        for (int mode = 0; mode < 3; mode++) {
+            char *layers = (char *)(__bridge void *)self + ivar_getOffset(ivar) + mode * layerCount;
+            if (layers[10]) layers[2] = layers[6] = layers[8] = layers[9] = 1;
         }
     }
     %orig;
