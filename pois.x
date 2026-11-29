@@ -1,5 +1,7 @@
+#import <Foundation/Foundation.h>
+
 %hook VKIconAtlas
-    
+
 -(void)getIconForName:(NSString*)icon style:(void*)style asynchronous:(BOOL)async handler:(id)handler {
     NSLog(@"[MapsX] icon -> %@", icon);
     if ([icon isEqualToString:@"POI-Pizza"]) {

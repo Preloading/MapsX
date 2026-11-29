@@ -21,12 +21,40 @@ typedef struct {
 	CGPoint size;
 } SCD_Struct_VK63;
 
-@interface VKPShieldIndex : NSObject
--(id)entries;
+// @interface VKPShieldIndex : NSObject
+// -(id)entries;
+// @end
+
+struct GEOAttributePair {
+    unsigned int key;
+    int value;
+};
+
+struct GEOStyleAttributes {
+    void *isa;
+    struct GEOAttributePair v[16];
+};
+
+struct GEOPOI {
+    void *tile;
+    char *label;
+    unsigned int f3, f4, f5, f6, f7;
+    unsigned long long featureID;
+    char f9;
+    unsigned long long secondID;
+    float minZoom;
+    struct GEOStyleAttributes *styleAttributes;
+    int f13;
+    float x, y;
+    unsigned char b0, b1, b2;
+};
+
+@interface GEOVectorTile : NSObject
+- (struct GEOPOI *)pois;
+- (unsigned int)poisCount;
 @end
 
-@interface VKShieldAtlas : NSObject
-@end
+static NSMutableDictionary *landmarkValues = nil;
 
 static void ReachabilityCallback(SCNetworkReachabilityRef target,
                                   SCNetworkReachabilityFlags flags,
@@ -83,6 +111,7 @@ static SCNetworkReachabilityRef reachabilityRef;
     return %orig;
 }
 
+// iOS 6
 -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style mode:(NSInteger)mode numberOfLines:(NSUInteger)numOfLines {
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
     if (newShieldID == 0) return %orig;
@@ -119,23 +148,18 @@ static SCNetworkReachabilityRef reachabilityRef;
 
 %hook VKIconManager 
 
+// iOS 6
 -(id)iconForFeatureID:(uint64_t)featureId withResourceNames:(id)resourceNames style:(void*)style {
-    uint64_t newIconID = [[GEOShieldMappingManager sharedManager] translateIconMap:featureId];
-    if (newIconID == 0)  {
-        // NSLog(@"icid(%llu)", featureId);
-        return %orig;
-    } 
-    return %orig(newIconID, resourceNames, style);
+    NSNumber *value = [landmarkValues objectForKey:[NSNumber numberWithUnsignedLongLong:featureId]];
+    if (!value) return %orig;
+    return %orig([value unsignedLongLongValue], resourceNames, style);
 }
 
 /// iOS 7
 -(id)artworkForFeatureID:(uint64_t)featureId withResourceNames:(id)resourceNames style:(void*)style contentScale:(double)contentScale {
-    uint64_t newIconID = [[GEOShieldMappingManager sharedManager] translateIconMap:featureId];
-    if (newIconID == 0)  {
-        // NSLog(@"[MapsX] icid(%llu)", featureId);
-        return %orig;
-    } 
-    return %orig(newIconID, resourceNames, style, contentScale);
+    NSNumber *value = [landmarkValues objectForKey:[NSNumber numberWithUnsignedLongLong:featureId]];
+    if (!value) return %orig;
+    return %orig([value unsignedLongLongValue], resourceNames, style, contentScale);
 }
 
 // -(id)artworkForShieldType:(int)shieldType textLength:(unsigned)textLen contentScale:(float)contentScale resourceNames:(id)resourceNames style:(id)style mode:(int)mode {
@@ -144,5 +168,22 @@ static SCNetworkReachabilityRef reachabilityRef;
 
 //     return %orig(newShieldID, textLen, contentScale, resourceNames, style, mode);
 // }
+
+%end
+
+%hook GEOVectorTile
+
+- (char)_readPois:(void *)chapters {
+    char ok = %orig;
+    if (!landmarkValues) landmarkValues = [[NSMutableDictionary alloc] init];
+    struct GEOPOI *pois = [self pois];
+    for (unsigned int i = 0; i < [self poisCount]; i++) {
+        struct GEOStyleAttributes *attrs = pois[i].styleAttributes;
+        for (int k = 0; k < 16; k++) {
+            if (attrs->v[k].key == 47) [landmarkValues setObject:[NSNumber numberWithInt:attrs->v[k].value] forKey:[NSNumber numberWithUnsignedLongLong:pois[i].featureID]];
+        }
+    }
+    return ok;
+}
 
 %end
