@@ -34,10 +34,24 @@
 
 @interface MNLocation : NSObject
 - (VKAttributedRouteMatch *)routeMatch;
+- (id)rawLocation;
+@end
+
+@interface VKMapMatch : NSObject
+- (NSString *)featureName;
+@end
+
+@interface VKMapMatcher : NSObject
+- (VKMapMatch *)matchLocation:(id)location;
+@end
+
+@interface MNMapMatcher : NSObject
+- (VKMapMatcher *)roadMatcher;
 @end
 
 @interface MNNavigator : NSObject
 - (MNLocation *)lastMatchedLocation;
+- (MNMapMatcher *)mapMatcher;
 @end
 
 @interface MNNavViewController : NSObject
@@ -104,10 +118,12 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
 
 - (void)_updateGuidanceRoadDescription:(NSString *)description locationIsUnreliable:(BOOL)unreliable { // current street name fails to display because the alpha is 0, making the banner invisible. did some tracing and found that this function dictates that.
     %orig;
-    // fall back to the route step name since the tiles don't usually have one
+    // fall back to the road under the current location (to account for cases when the street name changes while you're driving), then the route step name if it can't do that, since the route match doesn't carry a road name anymore
     NSString *roadName = description;
     if (!roadName.length && !unreliable) {
-        roadName = roadNameFromRouteStep([self navigator]);
+        MNNavigator *navigator = [self navigator];
+        roadName = [[[navigator mapMatcher] roadMatcher] matchLocation:[[navigator lastMatchedLocation] rawLocation]].featureName;
+        if (!roadName.length) roadName = roadNameFromRouteStep(navigator);
     }
     MNGuidanceSignsDisplay *display = [self guidanceDisplay];
     [display setCurrentRoadDescription:roadName ?: @""];
