@@ -45,6 +45,14 @@
 - (MNNavigator *)navigator;
 @end
 
+@interface VKPolylineOverlayPainter : NSObject
+- (GEORoute *)route;
+@end
+
+@interface VKLabelNavSupport : NSObject
+- (VKPolylineOverlayPainter *)route;
+@end
+
 // the tile data doesn't usually carry a road name, so get it from the current route step instead
 static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     VKAttributedRouteMatch *match = [[navigator lastMatchedLocation] routeMatch];
@@ -61,6 +69,21 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     GEONameInfo *nameInfo = nameList.nameInfos.firstObject;
     if (nameInfo.name.length) return nameInfo.name;
     return nil;
+}
+
+static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
+    if (!name.length) return NO;
+    for (GEOStep *step in [route steps]) {
+        for (GEONameInfo *signpost in [step signposts]) {
+            if ([signpost.name isEqualToString:name]) return YES;
+        }
+        for (GEONameInfoList *nameList in [step maneuverNames]) {
+            for (GEONameInfo *nameInfo in nameList.nameInfos) {
+                if ([nameInfo.name isEqualToString:name]) return YES;
+            }
+        }
+    }
+    return NO;
 }
 
 %group DrivingViewPatches
@@ -114,6 +137,18 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     [display setCurrentRoadDescriptionIsUnreliable:unreliable];
 }
 
+%end
+
+%hook VKLabelNavSupport
+- (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
+    Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
+    Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
+    if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
+        *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
+        *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
+    }
+    %orig;
+}
 %end
 %end
 
