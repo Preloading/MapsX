@@ -53,6 +53,8 @@
 - (VKPolylineOverlayPainter *)route;
 @end
 
+static unsigned int currentStepIndex = 0;
+
 // the tile data doesn't usually carry a road name, so get it from the current route step instead
 static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     VKAttributedRouteMatch *match = [[navigator lastMatchedLocation] routeMatch];
@@ -72,8 +74,10 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
 }
 
 static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
-    if (!name.length) return NO;
-    for (GEOStep *step in [route steps]) {
+    if (!name.length || currentStepIndex == 0) return NO;
+    NSArray *steps = [route steps];
+    for (NSUInteger i = currentStepIndex - 1; i < steps.count; i++) {
+        GEOStep *step = steps[i];
         for (GEONameInfo *signpost in [step signposts]) {
             if ([signpost.name isEqualToString:name]) return YES;
         }
@@ -127,6 +131,7 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
 
 - (void)_updateGuidanceRoadDescription:(NSString *)description locationIsUnreliable:(BOOL)unreliable { // current street name fails to display because the alpha is 0, making the banner invisible. did some tracing and found that this function dictates that.
     %orig;
+    currentStepIndex = [[[[self navigator] lastMatchedLocation] routeMatch] stepIndex];
     // fall back to the route step name since the tiles don't usually have one
     NSString *roadName = description;
     if (!roadName.length && !unreliable) {
