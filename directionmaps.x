@@ -154,6 +154,7 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
     }
     %orig;
 }
+
 %end
 %end
 
