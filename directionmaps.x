@@ -59,6 +59,16 @@
 - (MNNavigator *)navigator;
 @end
 
+@interface VKPolylineOverlayPainter : NSObject
+- (GEORoute *)route;
+@end
+
+@interface VKLabelNavSupport : NSObject
+- (VKPolylineOverlayPainter *)route;
+@end
+
+static unsigned int currentStepIndex = 0;
+
 // the tile data doesn't usually carry a road name, so get it from the current route step instead
 static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     VKAttributedRouteMatch *match = [[navigator lastMatchedLocation] routeMatch];
@@ -75,6 +85,23 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     GEONameInfo *nameInfo = nameList.nameInfos.firstObject;
     if (nameInfo.name.length) return nameInfo.name;
     return nil;
+}
+
+static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
+    if (!name.length || currentStepIndex == 0) return NO;
+    NSArray *steps = [route steps];
+    for (NSUInteger i = currentStepIndex - 1; i < steps.count; i++) {
+        GEOStep *step = steps[i];
+        for (GEONameInfo *signpost in [step signposts]) {
+            if ([signpost.name isEqualToString:name]) return YES;
+        }
+        for (GEONameInfoList *nameList in [step maneuverNames]) {
+            for (GEONameInfo *nameInfo in nameList.nameInfos) {
+                if ([nameInfo.name isEqualToString:name]) return YES;
+            }
+        }
+    }
+    return NO;
 }
 
 %group DrivingViewPatches
@@ -118,6 +145,7 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
 
 - (void)_updateGuidanceRoadDescription:(NSString *)description locationIsUnreliable:(BOOL)unreliable { // current street name fails to display because the alpha is 0, making the banner invisible. did some tracing and found that this function dictates that.
     %orig;
+    currentStepIndex = [[[[self navigator] lastMatchedLocation] routeMatch] stepIndex];
     // fall back to the road under the current location (to account for cases when the street name changes while you're driving), then the route step name if it can't do that, since the route match doesn't carry a road name anymore
     NSString *roadName = description;
     if (!roadName.length && !unreliable) {
@@ -128,6 +156,19 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     MNGuidanceSignsDisplay *display = [self guidanceDisplay];
     [display setCurrentRoadDescription:roadName ?: @""];
     [display setCurrentRoadDescriptionIsUnreliable:unreliable];
+}
+
+%end
+
+%hook VKLabelNavSupport
+- (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
+    Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
+    Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
+    if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
+        *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
+        *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
+    }
+    %orig;
 }
 
 %end
