@@ -70,7 +70,7 @@ static NSURL *(*signURL)(NSURL *url, NSString *token); // cause changing paramet
 %hook _GEOResourceInfo
 
 - (NSURL *)url {
-    if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://repo.podpod123.com/tweakfiles/mapsx/altitude.xml"];
+    if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://www.podpod123.com/tweakfiles/mapsx/altitude.xml"];
     return %orig; 
 }
 
@@ -80,7 +80,7 @@ static NSURL *(*signURL)(NSURL *url, NSString *token); // cause changing paramet
 %hook GEOResourceInfo
 
 - (NSURL *)url {
-    if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://repo.podpod123.com/tweakfiles/mapsx/altitude.xml"];
+    if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://www.podpod123.com/tweakfiles/mapsx/altitude.xml"];
     return %orig;
 }
 
