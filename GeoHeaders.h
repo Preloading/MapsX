@@ -269,6 +269,7 @@
 - (GEOBusiness *)businessAtIndex:(unsigned int)index;
 - (NSMutableArray *)business;
 - (GEOAddress *)address;
+- (void)setAddress:(GEOAddress *)address;
 @end
 
 @interface GEOPlaceResult : PBCodable
