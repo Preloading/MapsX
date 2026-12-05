@@ -216,7 +216,9 @@ static NSString *lookedUpName = nil;
         NSString *waypointName = waypointNames[i];
         if (![waypointName isKindOfClass:[NSString class]]) continue;
         for (GEOPlaceResult *placeResult in [[self placeSearchResponseAtIndex:i] placeResults]) {
-            [[[placeResult place] address] setFormattedAddressLines:[NSMutableArray arrayWithObject:waypointName]];
+            GEOPlace *place = [placeResult place];
+            if (![place address]) [place setAddress:[[NSClassFromString(@"GEOAddress") alloc] init]];
+            [[place address] setFormattedAddressLines:[NSMutableArray arrayWithObject:waypointName]];
         }
     }
     waypointNames = nil;
