@@ -260,7 +260,7 @@
 @interface GEOSource : PBCodable
 - (void)setSourceId:(NSString *)sourceId;
 - (void)setSourceName:(NSString *)sourceName;
-= (NSString *)sourceName;
+- (NSString *)sourceName;
 @end
 
 @interface GEOBusiness : PBCodable
