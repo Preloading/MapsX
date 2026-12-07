@@ -38,8 +38,10 @@ static NSMutableSet *fetchingMuids = nil;
         %orig;
         return;
     }
-    %orig;
-    if ([fetchingMuids containsObject:muid]) return;
+    if ([fetchingMuids containsObject:muid]) {
+        %orig;
+        return;
+    }
     [fetchingMuids addObject:muid];
     NSData *requestBody = [NSJSONSerialization dataWithJSONObject:@{@"places": @[@{@"muid": muid}]} options:0 error:nil];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://maps.apple.com/data/place"]]; // requires tls 1.3 so user needs http proxy or tlsfix or some other way to connect
@@ -47,6 +49,7 @@ static NSMutableSet *fetchingMuids = nil;
     [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
     request.HTTPBody = requestBody;
     request.timeoutInterval = 4;
+    __block BOOL waiting = YES;
     NSOperationQueue *queue = [[NSOperationQueue alloc] init];
     [NSURLConnection sendAsynchronousRequest:request queue:queue completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
         NSMutableArray *GEOPhotos = nil;
@@ -98,13 +101,19 @@ static NSMutableSet *fetchingMuids = nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             [fetchingMuids removeObject:muid];
             if (!GEOPhotos) return;
-            photosByMuid[muid] = GEOPhotos;
             if (!GEOPhotos.count) return;
+            photosByMuid[muid] = GEOPhotos;
             [business setPhotos:GEOPhotos];
             [business setTotalNumberOfPhotos:(unsigned int)GEOPhotos.count];
-            if ([self searchResult] == searchResult) [self setSearchResult:searchResult];
+            if (!waiting && [self searchResult] == searchResult) [self setSearchResult:searchResult];
         });
     }];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:1.0];
+    while ([fetchingMuids containsObject:muid] && [deadline timeIntervalSinceNow] > 0) {
+        if (![[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]]) [NSThread sleepForTimeInterval:0.01];
+    }
+    waiting = NO;
+    %orig;
 }
 %end
 
