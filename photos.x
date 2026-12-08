@@ -25,23 +25,16 @@ static NSMutableSet *fetchingMuids = nil;
     NSString *muid = [NSString stringWithFormat:@"%llu", [business uID]];
     if (!photosByMuid) photosByMuid = [NSMutableDictionary dictionary];
     if (!fetchingMuids) fetchingMuids = [NSMutableSet set];
-    if (!business || ![business uID] || [business photosCount]) {
-        %orig;
-        return;
-    }
+    if (!business || ![business uID] || [business photosCount]) return %orig;
     NSMutableArray *cachedPhotos = photosByMuid[muid];
     if (cachedPhotos) {
         if (cachedPhotos.count) {
             [business setPhotos:cachedPhotos];
             [business setTotalNumberOfPhotos:(unsigned int)cachedPhotos.count];
         }
-        %orig;
-        return;
+        return %orig;
     }
-    if ([fetchingMuids containsObject:muid]) {
-        %orig;
-        return;
-    }
+    if ([fetchingMuids containsObject:muid]) return %orig;
     [fetchingMuids addObject:muid];
     NSData *requestBody = [NSJSONSerialization dataWithJSONObject:@{@"places": @[@{@"muid": muid}]} options:0 error:nil];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://maps.apple.com/data/place"]]; // requires tls 1.3 so user needs http proxy or tlsfix or some other way to connect
