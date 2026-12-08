@@ -9,7 +9,12 @@
 - (SearchResult *)searchResult;
 @end
 
+@interface InfoCardHeaderView : NSObject
+- (void)setSearchResult:(SearchResult *)searchResult;
+@end
+
 static NSMutableDictionary *photosByMuid = nil;
+static NSMutableDictionary *yelpIDByMuid = nil;
 
 %hook InfoCardHeaderView
 
@@ -18,15 +23,28 @@ static NSMutableDictionary *photosByMuid = nil;
     GEOBusiness *business = [searchResultPlace businessCount] ? [searchResultPlace businessAtIndex:0] : nil;
     NSString *muid = [NSString stringWithFormat:@"%llu", [business uID]];
     if (!photosByMuid) photosByMuid = [NSMutableDictionary dictionary];
-    if (!business || ![business uID] || [business photosCount]) {
+    if (!yelpIDByMuid) yelpIDByMuid = [NSMutableDictionary dictionary];
+    BOOL hasYelpSource = NO;
+    for (unsigned int index = 0; index < [business sourcesCount]; index++) {
+        NSString *sourceName = [[business sourceAtIndex:index] sourceName];
+        if (sourceName && [sourceName caseInsensitiveCompare:@"yelp"] == NSOrderedSame) hasYelpSource = YES;
+    }
+    if (!business || ![business uID] || ([business photosCount] && hasYelpSource)) {
         %orig;
         return;
     }
     NSMutableArray *cachedPhotos = photosByMuid[muid];
     if (cachedPhotos) {
-        if (cachedPhotos.count) {
+        if (cachedPhotos.count && ![business photosCount]) {
             [business setPhotos:cachedPhotos];
             [business setTotalNumberOfPhotos:(unsigned int)cachedPhotos.count];
+        }
+        NSString *cachedYelpID = yelpIDByMuid[muid];
+        if ([cachedYelpID isKindOfClass:[NSString class]] && !hasYelpSource) {
+            GEOSource *source = [[NSClassFromString(@"GEOSource") alloc] init];
+            [source setSourceName:@"yelp"];
+            [source setSourceId:cachedYelpID];
+            [business addSource:source];
         }
         %orig;
         return;
@@ -99,12 +117,14 @@ static NSMutableDictionary *photosByMuid = nil;
             }
         }
     }
-    photosByMuid[muid] = GEOPhotos;
-    if (GEOPhotos.count) {
-        [business setPhotos:GEOPhotos];
-        [business setTotalNumberOfPhotos:(unsigned int)GEOPhotos.count];
+    NSString *yelpID = nil;
+    for (NSDictionary *component in placesByMuid[muid][@"component"]) {
+        NSDictionary *attribution = component[@"attribution"];
+        if ([attribution[@"vendorId"] isEqual:@"com.yelp"]) yelpID = attribution[@"externalItemId"];
     }
-    %orig;
+    photosByMuid[muid] = GEOPhotos;
+    if (yelpID) yelpIDByMuid[muid] = yelpID;
+    [self setSearchResult:searchResult];
 }
 %end
 
