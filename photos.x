@@ -63,6 +63,7 @@ static NSMutableDictionary *yelpIDByMuid = nil;
     NSOperationQueue *queue = [[NSOperationQueue alloc] init];
     [NSURLConnection sendAsynchronousRequest:request queue:queue completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
         NSMutableArray *GEOPhotos = nil;
+        NSString *yelpID = nil;
         NSDictionary *responseJSON = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
         if ([responseJSON isKindOfClass:[NSDictionary class]]) {
             GEOPhotos = [NSMutableArray array];
@@ -74,6 +75,8 @@ static NSMutableDictionary *yelpIDByMuid = nil;
             NSMutableSet *seenPhotoIDs = [NSMutableSet set];
             // the json is a mess. it's so ridiculously long and it lags textedit. unfortunately no other json endpoint provides photo urls. it's either this or dispatcher.arpc. yuck.
             for (NSDictionary *component in placesByMuid[muid][@"component"]) {
+                NSDictionary *attribution = component[@"attribution"];
+                if ([attribution[@"vendorId"] isEqual:@"com.yelp"]) yelpID = attribution[@"externalItemId"];
                 if (![component[@"type"] isEqual:@"COMPONENT_TYPE_CATEGORIZED_PHOTOS"]) continue; // using isEqual not isEqualToString just in case the value isn't a string. it will crash if you try to do isEqualToString on something that isn't a string. shouldn't ever be the case, but you never know.
                 for (NSDictionary *categoryValue in component[@"value"]) {
                     for (NSDictionary *photoItem in categoryValue[@"categorizedPhotos"][@"photo"]) {
@@ -111,10 +114,18 @@ static NSMutableDictionary *yelpIDByMuid = nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             [fetchingMuids removeObject:muid];
             if (!GEOPhotos) return;
-            if (!GEOPhotos.count) return;
             photosByMuid[muid] = GEOPhotos;
-            [business setPhotos:GEOPhotos];
-            [business setTotalNumberOfPhotos:(unsigned int)GEOPhotos.count];
+            if (yelpID) yelpIDByMuid[muid] = yelpID;
+            if (GEOPhotos.count && ![business photosCount]) {
+                [business setPhotos:GEOPhotos];
+                [business setTotalNumberOfPhotos:(unsigned int)GEOPhotos.count];
+            }
+            if (yelpID && !hasYelpSource) {
+                GEOSource *source = [[NSClassFromString(@"GEOSource") alloc] init];
+                [source setSourceName:@"yelp"];
+                [source setSourceId:yelpID];
+                [business addSource:source];
+            }
             if (!waiting && [self searchResult] == searchResult) [self setSearchResult:searchResult];
         });
     }];
@@ -124,14 +135,6 @@ static NSMutableDictionary *yelpIDByMuid = nil;
     }
     waiting = NO;
     %orig;
-    NSString *yelpID = nil;
-    for (NSDictionary *component in placesByMuid[muid][@"component"]) {
-        NSDictionary *attribution = component[@"attribution"];
-        if ([attribution[@"vendorId"] isEqual:@"com.yelp"]) yelpID = attribution[@"externalItemId"];
-    }
-    photosByMuid[muid] = GEOPhotos;
-    if (yelpID) yelpIDByMuid[muid] = yelpID;
-    [self setSearchResult:searchResult];
 }
 %end
 
