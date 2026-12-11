@@ -175,8 +175,8 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
 %end
 
 %ctor {
-    if (kCFCoreFoundationVersionNumber < 847.20) { // apply only to ios 6 cause it's half-assed on ios 7
-        %init(DrivingViewPatches);
-    }
-    // %init(DrivingViewPatches);
+    // if (kCFCoreFoundationVersionNumber < 847.20) { // apply only to ios 6 cause it's half-assed on ios 7
+    //     %init(DrivingViewPatches);
+    // }
+    %init(DrivingViewPatches);
 }
