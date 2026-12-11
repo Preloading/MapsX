@@ -42,6 +42,7 @@ static NSURL *(*signURL)(NSURL *url, NSString *token); // cause changing paramet
     }
 }
 
+// because ios 6 has a weird 8-bit integer limit, so it can't read ids past 255. if you try to do so, it will reference an invalid id and crash.
 %hook GEOVoltaireSimple3DTileRequester
 
 - (unsigned)tileEditionForKey:(GEOTileKey *)key {

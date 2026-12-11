@@ -160,6 +160,7 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
 
 %end
 
+// show road name bubble in blue when on the route. however this is purely based on road name and therefore will appear blue anywhere on the same street. not the best ux, and it makes the blue pretty useless, if not more distracting to a driver.
 // %hook VKLabelNavSupport
 // - (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
 //     Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
