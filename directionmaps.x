@@ -160,22 +160,23 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
 
 %end
 
-%hook VKLabelNavSupport
-- (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
-    Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
-    Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
-    if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
-        *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
-        *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
-    }
-    %orig;
-}
+// %hook VKLabelNavSupport
+// - (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
+//     Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
+//     Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
+//     if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
+//         *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
+//         *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
+//     }
+//     %orig;
+// }
 
-%end
+// %end
 %end
 
 %ctor {
     if (kCFCoreFoundationVersionNumber < 847.20) { // apply only to ios 6 cause it's half-assed on ios 7
         %init(DrivingViewPatches);
     }
+    // %init(DrivingViewPatches);
 }
