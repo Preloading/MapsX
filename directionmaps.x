@@ -87,6 +87,7 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     return nil;
 }
 
+__attribute__((unused))
 static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
     if (!name.length || currentStepIndex == 0) return NO;
     NSArray *steps = [route steps];
@@ -160,22 +161,24 @@ static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
 
 %end
 
-%hook VKLabelNavSupport
-- (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
-    Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
-    Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
-    if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
-        *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
-        *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
-    }
-    %orig;
-}
+// show road name bubble in blue when on the route. however this is purely based on road name and therefore will appear blue anywhere on the same street. not the best ux, and it makes the blue pretty useless, if not more distracting to a driver.
+// %hook VKLabelNavSupport
+// - (void)_tryAddRoadSignForRoad:(id)road isShield:(BOOL)shield labelContext:(void *)context labelCollisionEnabled:(BOOL)collision {
+//     Ivar onRoute = class_getInstanceVariable(object_getClass(road), "_onRoute");
+//     Ivar routeOffset = class_getInstanceVariable(object_getClass(road), "_routeOffset");
+//     if (onRoute && routeOffset && !shield && routeHasRoadName([[self route] route], [road name])) {
+//         *(BOOL *)((char *)(__bridge void *)road + ivar_getOffset(onRoute)) = YES;
+//         *(unsigned int *)((char *)(__bridge void *)road + ivar_getOffset(routeOffset)) = UINT_MAX;
+//     }
+//     %orig;
+// }
 
-%end
+// %end
 %end
 
 %ctor {
-    if (kCFCoreFoundationVersionNumber < 847.20) { // apply only to ios 6 cause it's half-assed on ios 7
-        %init(DrivingViewPatches);
-    }
+    // if (kCFCoreFoundationVersionNumber < 847.20) { // apply only to ios 6 cause it's half-assed on ios 7
+    //     %init(DrivingViewPatches);
+    // }
+    %init(DrivingViewPatches);
 }
