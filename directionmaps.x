@@ -87,6 +87,7 @@ static NSString *roadNameFromRouteStep(MNNavigator *navigator) {
     return nil;
 }
 
+__attribute__((unused))
 static BOOL routeHasRoadName(GEORoute *route, NSString *name) {
     if (!name.length || currentStepIndex == 0) return NO;
     NSArray *steps = [route steps];
