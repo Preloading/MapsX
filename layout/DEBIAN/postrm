@@ -1,3 +1,8 @@
 #!/bin/bash
-echo Restarting geod...
-killall -9 geod || true
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+	echo Clearing cache...
+	rm -rf "/var/mobile/Library/Caches/GeoServices"
+	rm -rf "/var/mobile/Library/Caches/MapTiles"
+	echo Restarting geod...
+	killall -9 geod || true
+fi
