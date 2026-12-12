@@ -1,0 +1,6 @@
+#!/bin/bash
+if [ "$1" = "install" ] && [ -z "$2" ]; then
+	echo Fresh install, clearing cache...
+	rm -rf "/var/mobile/Library/Caches/GeoServices"
+	rm -rf "/var/mobile/Library/Caches/MapTiles"
+fi
