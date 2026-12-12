@@ -113,14 +113,16 @@ static SCNetworkReachabilityRef reachabilityRef;
 
 // iOS 6
 -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style mode:(NSInteger)mode numberOfLines:(NSUInteger)numOfLines {
+    // NSLog(@"shield type -> %i", shieldType);
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
     if (newShieldID == 0) return %orig;
     return %orig(newShieldID, textLen, contentScale, resourceNames, style, mode, numOfLines);
 }
 
 -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style mode:(NSInteger)mode {
+    // NSLog(@"shield type -> %i", shieldType);
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig(shieldType, textLen, contentScale, resourceNames, style, mode);
+    if (newShieldID == 0) return %orig;
     return %orig(newShieldID, textLen, contentScale, resourceNames, style, mode);
 }
 
@@ -128,18 +130,20 @@ static SCNetworkReachabilityRef reachabilityRef;
 - (id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style size:(NSInteger)size idiom:(NSInteger)idiom numberOfLines:(NSUInteger)numberOfLines {
     // NSLog(@"shield type -> %i", shieldType);
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig(shieldType, textLen, contentScale, resourceNames, style, size, idiom, numberOfLines);
+    if (newShieldID == 0) return %orig;
     // NSLog(@"[MapsX] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     return %orig(newShieldID, textLen, contentScale, resourceNames, style, size, idiom, numberOfLines);
 }
 
 -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom mapRect:(SCD_Struct_VK63)mapRect {
+    // NSLog(@"shield type -> %i", shieldType);
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
     if (newShieldID == 0) return %orig;
     return %orig(newShieldID, textLen, contentScale, size, idiom, mapRect);
 }
 
 -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom {
+    // NSLog(@"shield type -> %i", shieldType);
     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
     if (newShieldID == 0) return %orig;
     return %orig(newShieldID, textLen, contentScale, size, idiom);
@@ -171,6 +175,7 @@ static SCNetworkReachabilityRef reachabilityRef;
 
 %end
 
+// read the custom landmark icon ids from the tile, if present. ios 8 and later use this approach. apple maps now puts something else in the field that ios 6/7 look for to get the id.
 %hook GEOVectorTile
 
 - (char)_readPois:(void *)chapters {
