@@ -10,7 +10,7 @@
     id originalURL = %orig;
     NSLog(@"[MapsX] Original Manifest URL: %@", originalURL);
 
-    NSString *newURLString;
+    NSString *newURLString = nil;
     if (kCFCoreFoundationVersionNumber >= 847.20 && kCFCoreFoundationVersionNumber <= 847.27) { // iOS 7
         newURLString = [originalURL stringByReplacingOccurrencesOfString:@"https://gspa35-ssl.ls.apple.com" withString:@"https://gspe35-ssl.ls.apple.com"];
     }
