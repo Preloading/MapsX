@@ -181,11 +181,15 @@ static SCNetworkReachabilityRef reachabilityRef;
 - (char)_readPois:(void *)chapters {
     char ok = %orig;
     if (!landmarkValues) landmarkValues = [[NSMutableDictionary alloc] init];
-    struct GEOPOI *pois = [self pois];
+    size_t stride = (kCFCoreFoundationVersionNumber < 847.20) ? 0x48 : 0x4c;
+    char *base = (char *)[self pois];
+    if (!base) return ok;
     for (unsigned int i = 0; i < [self poisCount]; i++) {
-        struct GEOStyleAttributes *attrs = pois[i].styleAttributes;
+        struct GEOPOI *poi = (struct GEOPOI *)(base + i * stride);
+        struct GEOStyleAttributes *attrs = poi->styleAttributes;
+        if (!attrs) continue;
         for (int k = 0; k < 16; k++) {
-            if (attrs->v[k].key == 47) [landmarkValues setObject:[NSNumber numberWithInt:attrs->v[k].value] forKey:[NSNumber numberWithUnsignedLongLong:pois[i].featureID]];
+            if (attrs->v[k].key == 47) [landmarkValues setObject:[NSNumber numberWithInt:attrs->v[k].value] forKey:[NSNumber numberWithUnsignedLongLong:poi->featureID]];
         }
     }
     return ok;

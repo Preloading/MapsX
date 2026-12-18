@@ -78,12 +78,16 @@ static NSURL *(*signURL)(NSURL *url, NSString *token); // cause changing paramet
 %end
 
 // iOS 7+
-%hook GEOResourceInfo
+%hook GEOResourceLoader
 
-- (NSURL *)url {
-    if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://www.podpod123.com/tweakfiles/mapsx/altitude.xml"];
+- (NSURL *)_urlForResource:(GEOResourceInfo *)resource {
+    if ([[resource name] hasPrefix:@"altitude"] && [[resource name] hasSuffix:@".xml"]) return [NSURL URLWithString:@"http://www.podpod123.com/tweakfiles/mapsx/altitude.xml"];
     return %orig;
 }
+
+%end
+
+%hook GEOResourceInfo
 
 - (id)checksum {
     if ([[self name] hasPrefix:@"altitude"] && [[self name] hasSuffix:@".xml"]) return nil;
