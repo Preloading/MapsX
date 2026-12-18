@@ -134,20 +134,6 @@ static SCNetworkReachabilityRef reachabilityRef;
     // NSLog(@"[MapsX] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     return %orig(newShieldID, textLen, contentScale, resourceNames, style, size, idiom, numberOfLines);
 }
-
--(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom mapRect:(SCD_Struct_VK63)mapRect {
-    // NSLog(@"shield type -> %i", shieldType);
-    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig;
-    return %orig(newShieldID, textLen, contentScale, size, idiom, mapRect);
-}
-
--(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom {
-    // NSLog(@"shield type -> %i", shieldType);
-    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig;
-    return %orig(newShieldID, textLen, contentScale, size, idiom);
-}
 %end
 
 %hook VKIconManager 
