@@ -83,8 +83,26 @@
         return;
     }
     self->_hasFetchedFromOnline = YES;
-    [[NSFileManager defaultManager] createDirectoryAtPath:@"/private/var/mobile/Library/Caches/GeoServices" withIntermediateDirectories:YES attributes:nil error:nil];
-    if (![self->_recievedData writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES]) NSLog(@"[MapsX] failed to write shield_maps.dat to disk");
+    self.pendingShieldData = self->_recievedData;
+    [self savePendingShieldDataFromAttempt:0];
+}
+
+- (void)savePendingShieldDataFromAttempt:(int)attempt {
+    NSData *data = self.pendingShieldData;
+    if (!data) return; // already saved it
+    BOOL isDirectory = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/mobile/Library/Caches/GeoServices" isDirectory:&isDirectory] && isDirectory) {
+        if ([data writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES]) self.pendingShieldData = nil;
+        else NSLog(@"[MapsX] failed to write shield maps to disk");
+        return;
+    }
+    if (attempt >= 40) {
+        NSLog(@"[MapsX] GeoServices directory never appeared after %i attempts, gave up saving shield data", attempt);
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [self savePendingShieldDataFromAttempt:attempt + 1];
+    });
 }
 
 - (void)connection:(NSURLConnection *)connection didFailWithError:(NSError *)error {
