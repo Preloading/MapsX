@@ -133,6 +133,7 @@
         unsigned int formattedAddressType:1;
     } _has;
 }
+@property (nonatomic, retain) NSMutableArray *formattedAddressLines;
 @end
 
 // ouch
@@ -256,17 +257,28 @@
 - (void)setPhotoInfos:(NSMutableArray *)photoInfos;
 @end
 
+@interface GEOSource : PBCodable
+- (void)setSourceId:(NSString *)sourceId;
+- (void)setSourceName:(NSString *)sourceName;
+- (NSString *)sourceName;
+@end
+
 @interface GEOBusiness : PBCodable
 - (unsigned int)photosCount;
 - (unsigned long long)uID;
 - (void)setPhotos:(NSMutableArray *)photos;
 - (void)setTotalNumberOfPhotos:(unsigned int)totalNumberOfPhotos;
+- (unsigned int)sourcesCount;
+- (GEOSource *)sourceAtIndex:(unsigned int)index;
+- (void)addSource:(GEOSource *)source;
 @end
 
 @interface GEOPlace : PBCodable
 - (unsigned int)businessCount;
 - (GEOBusiness *)businessAtIndex:(unsigned int)index;
 - (NSMutableArray *)business;
+- (GEOAddress *)address;
+- (void)setAddress:(GEOAddress *)address;
 @end
 
 @interface GEOPlaceResult : PBCodable
@@ -275,4 +287,9 @@
 
 @interface GEOPlaceSearchResponse : PBCodable
 - (NSMutableArray *)placeResults;
+@end
+
+@interface GEODirectionsResponse : PBCodable
+- (unsigned int)placeSearchResponsesCount;
+- (GEOPlaceSearchResponse *)placeSearchResponseAtIndex:(unsigned int)index;
 @end

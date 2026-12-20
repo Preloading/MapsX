@@ -19,8 +19,8 @@ typedef struct PointsStruct {
 }
 -(id)init;
 -(void)dealloc;
--(id)triangulateIndicesForPoints:(PointsStruct*)points pointCount:(int)count ;
--(char)_triangulateIndicesInto:(id)arg1 ;
+-(id)triangulateIndicesForPoints:(PointsStruct*)points pointCount:(int)count;
+-(char)_triangulateIndicesInto:(id)arg1;
 @end
 
 typedef struct Node {

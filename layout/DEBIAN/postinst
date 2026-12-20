@@ -1,3 +1,5 @@
 #!/bin/bash
-echo Restarting geod...
-killall -9 geod || true
+if [ "$1" = "configure" ]; then
+	echo Restarting geod...
+	killall -9 geod || true
+fi

@@ -27,9 +27,9 @@ MapsX_FILES = Tweak.x \
 			photos.x
 
 MapsX_LIBRARIES = heif de265 c++
-MapsX_CFLAGS = -fobjc-arc -Wno-gcc-compat -Ilib/libheif/include
+MapsX_CFLAGS = -fobjc-arc -Ilib/libheif/include
 MapsX_LDFLAGS = -Llib/libheif/lib -Llib/libde265/lib
-MapsX_FRAMEWORKS = Foundation CoreFoundation SystemConfiguration UIKit CoreGraphics
+MapsX_FRAMEWORKS = Foundation CoreFoundation SystemConfiguration UIKit CoreGraphics CoreLocation
 MapsX_PRIVATE_FRAMEWORKS = ProtocolBuffer GeoServices VectorKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
