@@ -106,6 +106,25 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
         
         [writer writeData:[tag22_4 data] forTag:4];
         [writer writeInt32:1 forTag:5];
+    } else {
+        // for the quick eta feature in ios 7
+        GEOLatLng *latLng = [[waypoint valueForKey:@"_entryPoints"] firstObject];
+        NSNumber *lat = [latLng valueForKey:@"_lat"], *lng = [latLng valueForKey:@"_lng"];
+        if (lat && lng) {
+            PBDataWriter *latLngWriter = [[PBDataWriter alloc] init];
+            [latLngWriter writeDouble:[lat doubleValue] forTag:1];
+            [latLngWriter writeDouble:[lng doubleValue] forTag:2];
+
+            PBDataWriter *locationWriter = [[PBDataWriter alloc] init];
+            [locationWriter writeData:[latLngWriter data] forTag:1];
+
+            PBDataWriter *waypointLocWriter = [[PBDataWriter alloc] init];
+            [waypointLocWriter writeData:[locationWriter data] forTag:1];
+
+            [writer writeInt32:4 forTag:1];
+            [writer writeData:[waypointLocWriter data] forTag:4];
+            [writer writeInt32:1 forTag:5];
+        }
     }
     return lookedUpName;
 }
