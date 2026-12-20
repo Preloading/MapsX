@@ -84,10 +84,10 @@
     }
     self->_hasFetchedFromOnline = YES;
     self.pendingShieldData = self->_recievedData;
-    [self savePendingShieldDataFromAttempt:0];
+    [self savePendingShieldDataFromAttempt:0 toAttempt:40];
 }
 
-- (void)savePendingShieldDataFromAttempt:(int)attempt {
+- (void)savePendingShieldDataFromAttempt:(int)attempt toAttempt:(int)limit {
     NSData *data = self.pendingShieldData;
     if (!data) return; // already saved it
     BOOL isDirectory = NO;
@@ -96,12 +96,12 @@
         else NSLog(@"[MapsX] failed to write shield maps to disk");
         return;
     }
-    if (attempt >= 40) {
+    if (attempt >= limit) {
         NSLog(@"[MapsX] GeoServices directory never appeared after %i attempts, gave up saving shield data", attempt);
         return;
     }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        [self savePendingShieldDataFromAttempt:attempt + 1];
+        [self savePendingShieldDataFromAttempt:attempt + 1 toAttempt:limit];
     });
 }
 

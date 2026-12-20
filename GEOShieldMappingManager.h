@@ -17,5 +17,5 @@
 -(int)translateIconMap:(uint64_t)map;
 +(void)initForUse;
 +(void)cacheToFile;
--(void)savePendingShieldDataFromAttempt:(int)attempt;
+-(void)savePendingShieldDataFromAttempt:(int)attempt toAttempt:(int)limit;
 @end
