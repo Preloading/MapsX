@@ -83,7 +83,8 @@
         return;
     }
     self->_hasFetchedFromOnline = YES;
-    [self->_recievedData writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES];
+    [[NSFileManager defaultManager] createDirectoryAtPath:@"/private/var/mobile/Library/Caches/GeoServices" withIntermediateDirectories:YES attributes:nil error:nil];
+    if (![self->_recievedData writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES]) NSLog(@"[MapsX] failed to write shield_maps.dat to disk");
 }
 
 - (void)connection:(NSURLConnection *)connection didFailWithError:(NSError *)error {
