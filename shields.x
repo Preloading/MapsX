@@ -82,7 +82,8 @@ static SCNetworkReachabilityRef reachabilityRef;
 
 %end
 
-// %hook VKPShieldIndex
+%group IndexHook
+%hook VKPShieldIndex
 
 // -(id)addEntries:(id)entries {
 //     [GEOShieldMappingManager initForUse];
@@ -97,14 +98,16 @@ static SCNetworkReachabilityRef reachabilityRef;
 // }
 
 // // iOS 7
-// -(id)artworkIdentifierForShieldType:(int)shieldType textSpecificIdentifiers:(void **)textSpecificIdentifiers {
-//     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-//     if (newShieldID == 0) return %orig;
-//     return %orig(newShieldID, textSpecificIdentifiers);
-// }
+-(id)artworkIdentifierForShieldType:(int)shieldType textSpecificIdentifiers:(void **)textSpecificIdentifiers {
+    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
+    if (newShieldID == 0) return %orig;
+    return %orig(newShieldID, textSpecificIdentifiers);
+}
 
-// %end
+%end
+%end
 
+%group ManagerHook
 %hook VKShieldManager
 -(id)init {
     [GEOShieldMappingManager initForUse];
@@ -127,27 +130,28 @@ static SCNetworkReachabilityRef reachabilityRef;
 }
 
 /// iOS 7
-- (id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style size:(NSInteger)size idiom:(NSInteger)idiom numberOfLines:(NSUInteger)numberOfLines {
-    // NSLog(@"shield type -> %i", shieldType);
-    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig;
-    // NSLog(@"[MapsX] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
-    return %orig(newShieldID, textLen, contentScale, resourceNames, style, size, idiom, numberOfLines);
-}
+// - (id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale resourceNames:(id)resourceNames style:(id)style size:(NSInteger)size idiom:(NSInteger)idiom numberOfLines:(NSUInteger)numberOfLines {
+//     // NSLog(@"shield type -> %i", shieldType);
+//     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
+//     if (newShieldID == 0) return %orig;
+//     // NSLog(@"[MapsX] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+//     return %orig(newShieldID, textLen, contentScale, resourceNames, style, size, idiom, numberOfLines);
+// }
 
--(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom mapRect:(SCD_Struct_VK63)mapRect {
-    // NSLog(@"shield type -> %i", shieldType);
-    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig;
-    return %orig(newShieldID, textLen, contentScale, size, idiom, mapRect);
-}
+// -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom mapRect:(SCD_Struct_VK63)mapRect {
+//     // NSLog(@"shield type -> %i", shieldType);
+//     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
+//     if (newShieldID == 0) return %orig;
+//     return %orig(newShieldID, textLen, contentScale, size, idiom, mapRect);
+// }
 
--(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom {
-    // NSLog(@"shield type -> %i", shieldType);
-    int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
-    if (newShieldID == 0) return %orig;
-    return %orig(newShieldID, textLen, contentScale, size, idiom);
-}
+// -(id)artworkForShieldType:(int)shieldType textLength:(NSUInteger)textLen contentScale:(CGFloat)contentScale size:(NSUInteger)size idiom:(NSUInteger)idiom {
+//     // NSLog(@"shield type -> %i", shieldType);
+//     int newShieldID = [[GEOShieldMappingManager sharedManager] translateShieldMap:shieldType];
+//     if (newShieldID == 0) return %orig;
+//     return %orig(newShieldID, textLen, contentScale, size, idiom);
+// }
+%end
 %end
 
 %hook VKIconManager 
@@ -196,3 +200,9 @@ static SCNetworkReachabilityRef reachabilityRef;
 }
 
 %end
+
+%ctor {
+    %init;
+    if (kCFCoreFoundationVersionNumber >= 847.20) %init(IndexHook);
+    else %init(ManagerHook);
+}

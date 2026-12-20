@@ -77,12 +77,12 @@
 
 - (void)connectionDidFinishLoading:(NSURLConnection *)connection {
     NSLog(@"[MapsX] got new shield data!");
-    self->_hasFetchedFromOnline = YES;
     NSError *error = [self loadMappingsFromData:self->_recievedData];
     if (error) {
         NSLog(@"[MapsX] Failed to parse downloaded shield maps!!!");
         return;
     }
+    self->_hasFetchedFromOnline = YES;
     [self->_recievedData writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES];
 }
 
@@ -100,7 +100,7 @@
         // shield maps
         NSMutableDictionary *shieldMaps = [[NSMutableDictionary alloc] initWithCapacity:pack.shields.count];
         for (MapMessage *message in pack.shields) {
-            shieldMaps[@(message.currentId)] = @(message.oldId);
+            shieldMaps[@((int)message.currentId)] = @(message.oldId);
         }
         self->_shieldMappings = [shieldMaps copy];
 
