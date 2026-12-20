@@ -9,9 +9,7 @@
 - (SearchResult *)searchResult;
 @end
 
-static NSMutableArray *muids = nil;
-
-@interface InfoCardContentProvider : NSObject
+@interface InfoCardHeaderView : NSObject
 - (SearchResult *)searchResult;
 @end
 
@@ -146,14 +144,14 @@ static NSMutableDictionary *yelpIDByMuid = nil;
 }
 %end
 
-%hook InfoCardContentProvider
+// %hook InfoCardContentProvider
 
-- (BOOL)showsContentSwitchingControl {
-    BOOL orig = %orig;
-    if (orig) return orig;
-    GEOPlace *place = [[self searchResult] place];
-    if (![place businessCount]) return orig;
-    return [[place businessAtIndex:0] photosCount] > 0;
-}
+// - (BOOL)showsContentSwitchingControl {
+//     BOOL orig = %orig;
+//     if (orig) return orig;
+//     GEOPlace *place = [[self searchResult] place];
+//     if (![place businessCount]) return orig;
+//     return [[place businessAtIndex:0] photosCount] > 0;
+// }
 
 // %end
