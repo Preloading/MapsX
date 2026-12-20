@@ -7,7 +7,8 @@
 
 static NSMutableArray *waypointNames = nil;
 
-void writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoint, GEOMapRegion *currentMapRegion) {
+static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoint, GEOMapRegion *currentMapRegion) {
+    NSString *lookedUpName = nil;
     // I'm not sure of all the types but,
     // 2 = place search result?
     // 4 = Latlong/gps loc?
@@ -68,7 +69,7 @@ void writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoint, GEOMapReg
                         NSError *error = [GEOQueryToLatLng getQueryToLatLng:search region:currentMapRegion out:waypointID];
                         if (!error) {
                             // nice
-                            [waypointNames addObject:waypointID.placeNameHint];
+                            lookedUpName = waypointID.placeNameHint;
                             waypointID.placeNameHint = nil; // match original request just in case
                             [waypointID writeTo:waypointId]; // crimes
                         } else {
@@ -106,7 +107,8 @@ void writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoint, GEOMapReg
         [writer writeData:[tag22_4 data] forTag:4];
         [writer writeInt32:1 forTag:5];
     }
-};
+    return lookedUpName;
+}
 
 %group EnableDirectionsPatch
 
@@ -153,7 +155,8 @@ void writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoint, GEOMapReg
     waypointNames = [NSMutableArray array];
     for (id waypoint in [self valueForKey:@"_waypoints"]) {
         PBDataWriter *dataWriter = [[PBDataWriter alloc] init];
-        writeWaypointAsTyped(dataWriter, waypoint, currentMapRegion);
+        NSString *name = writeWaypointAsTyped(dataWriter, waypoint, currentMapRegion);
+        [waypointNames addObject:name ?: [NSNull null]];
         [writer writeData:[dataWriter data] forTag:22]; // waypointTyped
     }
 
