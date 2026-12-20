@@ -25,7 +25,7 @@
     // first try at loading is blocking so we don't get some sad shields
     NSError *error = [[self sharedManager] loadShieldsFile];
     if (error) {
-        NSLog(@"[MapsX] failed to load shield maps!!! error -> %@, retrying in four seconds...", error);
+        NSLog(@"[MapsX] failed to load shield maps!!! error -> %@", error);
     } else {
         NSLog(@"[MapsX] loaded shield maps version %i", [[self sharedManager] dataVersion]);
     }
@@ -120,7 +120,10 @@
 }
 
 -(int)translateShieldMap:(int)map {
-    if (!_shieldMappings) [self loadShieldsFile];
+    if (!_shieldMappings) {
+        NSLog(@"[MapsX] no shield mappings! calling loadShieldsFile again.");
+        [self loadShieldsFile];
+    }
     return [self->_shieldMappings[@(map)] integerValue];
 }
 -(int)translateIconMap:(uint64_t)map {
