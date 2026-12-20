@@ -11,8 +11,14 @@
 
 @interface InfoCardHeaderView : NSObject
 - (SearchResult *)searchResult;
-- (void)setSearchResult:(SearchResult *)searchResult;
 @end
+
+- (unsigned long long)uID {
+    unsigned long long orig = %orig;
+    // NSLog(@"[MapsX] muid: %llu", orig);
+    if (orig) [muids addObject:[NSString stringWithFormat:@"%llu", orig]];
+    return orig;
+}
 
 static NSMutableDictionary *photosByMuid = nil;
 static NSMutableSet *fetchingMuids = nil;

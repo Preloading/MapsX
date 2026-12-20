@@ -11,7 +11,7 @@ static NSString *lookedUpName = nil;
 %group EnableDirectionsPatch
 %hook GEODirectionsRequest
 
--(void)writeTo:(id)writer {
+-(void)writeTo:(PBDataWriter*)writer {
     // void *callstack[128];
     // int frames = backtrace(callstack, 128);
     // char **symbols = backtrace_symbols(callstack, frames);
