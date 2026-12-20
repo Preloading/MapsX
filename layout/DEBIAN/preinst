@@ -1,4 +1,0 @@
-#!/bin/bash
-echo Clearing cache...
-rm -rf "/var/mobile/Library/Caches/GeoServices"
-rm -rf "/var/mobile/Library/Caches/MapTiles"
