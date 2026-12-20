@@ -188,6 +188,15 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
 }
 
 %end
+
+%hook GEOCountryConfiguration
+
+- (id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
+    if ([key isEqualToString:@"GEOVoltaireETAURL"]) return @"http://gsp-ssl.ls.apple.com/directions.arpc";
+    return %orig;
+}
+
+%end
 %end
 
 %ctor {
