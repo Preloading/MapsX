@@ -2,92 +2,98 @@
 #import <mach-o/dyld.h>
 #import "Protobufs.h"
 
-// %hook GEOCountryConfiguration
+@interface GEOResourceManifestDownload : NSObject
+-(id)resources;
+@end
 
-// - (id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
-//     Class GEOResourcesClass = objc_getClass("GEOResources");
-//     if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) {
-//         NSString *value = objc_getAssociatedObject(GEOResourcesClass, @"searchAttributionManifestURL");
-//         if (value) {
-//             return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
-//         }
-//     }
-//     else if ([key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
-//         NSString *value = objc_getAssociatedObject(GEOResourcesClass, @"localizedCategoryURL");
-//         if (value) {
-//             return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
-//         }
-//     }
-//     return %orig;
-// }
+@interface GEOResourceManifestServerLocalProxy : NSObject
+@end
 
-// %end
+@interface GEOResourceManifestManager : NSObject
++(instancetype)sharedManager;
+-(GEOResourceManifestServerLocalProxy*)serverProxy;
+@end
 
-// %hook GEOResources
+%hook GEOCountryConfiguration
 
-// -(void)dealloc {
-//     objc_setAssociatedObject(GEOResourcesClass, @"searchAttributionManifestURL", nil, OBJC_ASSOCIATION_RETAIN);
-//     objc_setAssociatedObject(GEOResourcesClass, @"localizedCategoryURL", nil, OBJC_ASSOCIATION_RETAIN);
-//     %orig;
-// }
-
-// -(void)writeTo:(PBDataWriter*)writer {
-//     if ([writer isKindOfClass:[PBDataWriter class]]) {      
-//         NSString *searchAttributionManifestURL = objc_getAssociatedObject(GEOResourcesClass, @"searchAttributionManifestURL");
-//         NSString *localizedCategoryURL = objc_getAssociatedObject(GEOResourcesClass, @"localizedCategoryURL");
-//         if (searchAttributionManifestURL != nil) {
-//             [writer writeData:[searchAttributionManifestURL data] forTag:33];
-//         }
-
-//         if (localizedCategoryURL != nil) {
-//             [writer writeData:[localizedCategoryURL data] forTag:55];
-//         }
-//     }
-
-//     %orig; 
-// }
-
-// %end
-
-%hook GEOResourceManifestServerRemoteProxy 
-
--(void)_handleMessage:(NSDictionary*)message xpcMessage:(id)xpcMessage {
-    NSLog(@"message -> %@, xpcMessage -> %@, xpcMessageClass -> %@", message, xpcMessage, [xpcMessage class]);
+-(id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
+    if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
+        NSLog(@"hooking GEOCountryConfiguration");
+        id resources = [(GEOResourceManifestDownload*)[[[%c(GEOResourceManifestManager) sharedManager] serverProxy] valueForKey:@"_resourceManifest"] resources];
+        if (resources != nil) {
+            if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) {
+                NSString *value = objc_getAssociatedObject(resources, @"searchAttributionManifestURL");
+                if (value) {
+                    return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
+                }
+            } else if ([key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
+                NSString *value = objc_getAssociatedObject(resources, @"localizedCategoryURL");
+                if (value) {
+                    return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
+                }
+            }
+        }
+        
+    }
     return %orig;
 }
-        
+
 %end
 
-%hookf(char, _GEOResourcesReadFrom, id self, PBDataReader *reader) {
+%hook GEOResources
 
-intptr_t slide = _dyld_get_image_vmaddr_slide(0);
-NSLog(@"ASLR Slide Offset: 0x%lx\n", (unsigned long)slide);
-void *callstack[128];
-int frames = backtrace(callstack, 128);
-char **symbols = backtrace_symbols(callstack, frames);
-NSMutableString *callstackString = [NSMutableString stringWithFormat:@"uwu >_<"];
-for (int i = 0; i < frames; i++) {
-  [callstackString appendFormat:@"%s\n", symbols[i]];
+-(void)dealloc {
+    objc_setAssociatedObject(self, @"searchAttributionManifestURL", nil, OBJC_ASSOCIATION_RETAIN);
+    objc_setAssociatedObject(self, @"localizedCategoryURL", nil, OBJC_ASSOCIATION_RETAIN);
+    %orig;
 }
-NSLog(@"%@", callstackString);
-    // unsigned startPos = [reader position];
-    // Class GEOResourcesClass = objc_getClass("GEOResources");
-    // while ([reader hasMoreData] && ![reader hasError]) {
-    //     unsigned short tag = 0;
-    //     char type = 0;
-    //     [reader readTag:&tag andType:&type];
-    //     if (tag == 33) {
-    //         NSString *value = [reader readString];
-    //         if (value) objc_setAssociatedObject(GEOResourcesClass, @"searchAttributionManifestURL", value, OBJC_ASSOCIATION_RETAIN);
-    //     } else if (tag == 55) {
-    //         if (value) objc_setAssociatedObject(GEOResourcesClass, @"localizedCategoryURL", value, OBJC_ASSOCIATION_RETAIN);
-    //     }
-    //     else {
-    //         [reader skipValueWithTag:tag andType:type];
-    //     }
-    // }
-    // [reader setPosition:startPos];
-    return %orig(self, reader);
+
+
+-(void)writeTo:(PBDataWriter*)writer {
+    %orig;
+    NSString *searchAttributionManifestURL = objc_getAssociatedObject(self, @"searchAttributionManifestURL");
+    NSString *localizedCategoryURL = objc_getAssociatedObject(self, @"localizedCategoryURL");
+
+    if (searchAttributionManifestURL) {
+        [writer writeString:searchAttributionManifestURL forTag:33];
+    }
+
+    if (localizedCategoryURL) {
+        [writer writeString:localizedCategoryURL forTag:55];
+    }
+}
+
+%end
+
+// this intercepts the apps (Maps) communications with geod
+// %hook GEOResourceManifestServerRemoteProxy 
+
+// -(void)_handleMessage:(NSDictionary*)message xpcMessage:(id)xpcMessage {
+//     NSLog(@"message -> %@, xpcMessage -> %@, xpcMessageClass -> %@", message, xpcMessage, [xpcMessage class]);
+//     return %orig;
+// }
+        
+// %end
+
+%hookf(char, _GEOResourcesReadFrom, id resources, PBDataReader *reader) {
+    unsigned startPos = [reader position];
+    while ([reader hasMoreData] && ![reader hasError]) {
+        unsigned short tag = 0;
+        char type = 0;
+        [reader readTag:&tag andType:&type];
+        if (tag == 33) {
+            NSString *value = [reader readString];
+            if (value) objc_setAssociatedObject(resources, @"searchAttributionManifestURL", value, OBJC_ASSOCIATION_RETAIN);
+        } else if (tag == 55) {
+            NSString *value = [reader readString];
+            if (value) objc_setAssociatedObject(resources, @"localizedCategoryURL", value, OBJC_ASSOCIATION_RETAIN);
+        }
+        else {
+            [reader skipValueWithTag:tag andType:type];
+        }
+    }
+    [reader setPosition:startPos];
+    return %orig(resources, reader);
 }
 
 %ctor {
