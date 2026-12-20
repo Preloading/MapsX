@@ -26,14 +26,6 @@
     NSError *error = [[self sharedManager] loadShieldsFile];
     if (error) {
         NSLog(@"[MapsX] failed to load shield maps!!! error -> %@, retrying in four seconds...", error);
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-            [NSTimer scheduledTimerWithTimeInterval:4.0
-                target:[self sharedManager]
-                selector:@selector(loadShieldsFile)
-                userInfo:nil
-                repeats:NO];
-        });
-
     } else {
         NSLog(@"[MapsX] loaded shield maps version %i", [[self sharedManager] dataVersion]);
     }
@@ -50,7 +42,6 @@
     NSError *error = nil;
     NSData *data = [NSData dataWithContentsOfFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" options:0 error:&error];
     if (error) {
-        NSLog(@"[MapsX] an error occured loading the shield maps! error: %@", error);
         return error;
     }
 
@@ -129,6 +120,7 @@
 }
 
 -(int)translateShieldMap:(int)map {
+    if (!_shieldMappings) [self loadShieldsFile];
     return [self->_shieldMappings[@(map)] integerValue];
 }
 -(int)translateIconMap:(uint64_t)map {
