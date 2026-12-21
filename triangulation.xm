@@ -285,7 +285,10 @@ static void earcutLinked(Earcut *e, Node *ear, int pass) {
         uint16_t a=ring[0], b=ring[n-1];
         if (points[a].x==points[b].x&&points[a].y==points[b].y) n--;
     }
-    if (n<3) { free(ring); return result; }
+    if (n<3) {
+        free(ring);
+        return result;
+    }
     unsigned int total=n;
     double sum=0;
     unsigned int j=n-1;
@@ -300,23 +303,28 @@ static void earcutLinked(Earcut *e, Node *ear, int pass) {
     e.pool=(Node *)malloc(sizeof(Node)*e.capacity);
     e.indexCapacity=(total+8)*3;
     e.indices=(uint16_t *)malloc(sizeof(uint16_t)*e.indexCapacity);
-    e.count=0; e.indexCount=0; e.ok=1;
-    if (!e.pool||!e.indices) { free(e.pool); free(e.indices); free(ring); return result; }
+    e.count=0;
+    e.indexCount=0;
+    e.ok=1;
+    if (!e.pool||!e.indices) {
+        free(e.pool);
+        free(e.indices);
+        free(ring);
+        return result;
+    }
     Node *last=NULL;
     if (sum>0) {
-        for (unsigned int i=0; i<n; i++)
-            last=insertNode(&e, ring[i], points[ring[i]].x, points[ring[i]].y, last);
+        for (unsigned int i=0; i<n; i++) last=insertNode(&e, ring[i], points[ring[i]].x, points[ring[i]].y, last);
     } else {
-        for (int i=(int)n-1; i>=0; i--)
-            last=insertNode(&e, ring[i], points[ring[i]].x, points[ring[i]].y, last);
+        for (int i=(int)n-1; i>=0; i--) last=insertNode(&e, ring[i], points[ring[i]].x, points[ring[i]].y, last);
     }
     Node *outer=filterPoints(last, NULL);
-    if (e.ok&&outer&&outer->next!=outer->prev)
-        earcutLinked(&e, outer, 0);
+    if (e.ok&&outer&&outer->next!=outer->prev) earcutLinked(&e, outer, 0);
     NSMutableData *out=nil;
-    if (e.ok&&e.indexCount>=3)
-        out=[[NSData dataWithBytes:e.indices length:e.indexCount*sizeof(uint16_t)] mutableCopy];
-    free(e.pool); free(e.indices); free(ring);
+    if (e.ok&&e.indexCount>=3) out=[[NSData dataWithBytes:e.indices length:e.indexCount*sizeof(uint16_t)] mutableCopy];
+    free(e.pool);
+    free(e.indices);
+    free(ring);
     return out?out:result;
 }
 
@@ -329,11 +337,8 @@ static void earcutLinked(Earcut *e, Node *ear, int pass) {
     int *indexCounts = MSHookIvar<int[2]>(self, "_indexCount");
     int currentCount = indexCounts[mode];
     const unsigned int MAX_16BIT_INDICES = 0x10000;
-    if ((unsigned int)(currentCount + requestedCount) <= MAX_16BIT_INDICES) {
-        return %orig;
-    } else {
-        return NULL;
-    }
+    if ((unsigned int)(currentCount + requestedCount) <= MAX_16BIT_INDICES) return %orig;
+    else return NULL;
 }
 
 %end
