@@ -32,6 +32,34 @@
     return %orig;
 }
 
+-(id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue sourcePtr:(long long *)sourcePtr {
+    if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
+        NSData *manifestFile = [NSData dataWithContentsOfFile:@"/private/var/mobile/Library/Caches/GeoServices/ResourceManifest.pbd"];
+        if (manifestFile) {
+            NSData *resourcesData = nil;
+            PBDataReader *fileReader = [[PBDataReader alloc] initWithData:manifestFile];
+            while (!resourcesData && [fileReader hasMoreData] && ![fileReader hasError]) {
+                unsigned short tag = 0;
+                char type = 0;
+                [fileReader readTag:&tag andType:&type];
+                if (tag == 1 && type == 2) resourcesData = [fileReader readData];
+                else [fileReader skipValueWithTag:tag andType:type];
+            }
+            NSString *value = nil;
+            PBDataReader *resourcesReader = [[PBDataReader alloc] initWithData:resourcesData];
+            while (resourcesData && !value && [resourcesReader hasMoreData] && ![resourcesReader hasError]) {
+                unsigned short tag = 0;
+                char type = 0;
+                [resourcesReader readTag:&tag andType:&type];
+                if (type == 2 && ((tag == 33 && [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) || (tag == 55 && [key isEqualToString:@"GEOLocalizedCategoriesURL"]))) value = [resourcesReader readString];
+                else [resourcesReader skipValueWithTag:tag andType:type];
+            }
+            if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
+        }
+    }
+    return %orig;
+}
+
 %end
 
 %hook GEOResources
