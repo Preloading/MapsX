@@ -84,7 +84,7 @@
     }
     self->_hasFetchedFromOnline = YES;
     self.pendingShieldData = self->_recievedData;
-    [self savePendingShieldDataFromAttempt:0 toAttempt:40];
+    [self savePendingShieldDataFromAttempt:0 toAttempt:35];
 }
 
 - (void)savePendingShieldDataFromAttempt:(int)attempt toAttempt:(int)limit {
