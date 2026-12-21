@@ -18,7 +18,6 @@
 
 -(id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
     if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
-        NSLog(@"[MapsX] hooking GEOCountryConfiguration");
         id resources = [(GEOResourceManifestDownload*)[[[%c(GEOResourceManifestManager) sharedManager] serverProxy] valueForKey:@"_resourceManifest"] resources];
         if (resources != nil) {
             if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) {
