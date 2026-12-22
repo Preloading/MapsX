@@ -84,7 +84,7 @@
     }
     self->_hasFetchedFromOnline = YES;
     self.pendingShieldData = self->_recievedData;
-    [self savePendingShieldDataFromAttempt:0 toAttempt:35];
+    [self savePendingShieldDataFromAttempt:0 toAttempt:7000];
 }
 
 - (void)savePendingShieldDataFromAttempt:(int)attempt toAttempt:(int)limit {
@@ -100,7 +100,7 @@
         NSLog(@"[MapsX] GeoServices directory never appeared after %i attempts, gave up saving shield data", attempt);
         return;
     }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.01 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         [self savePendingShieldDataFromAttempt:attempt + 1 toAttempt:limit];
     });
 }
