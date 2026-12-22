@@ -2,61 +2,44 @@
 #import <mach-o/dyld.h>
 #import "Protobufs.h"
 
+@interface GEOResourceManifestDownload : NSObject
+-(id)resources;
+@end
+
+@interface GEOResourceManifestManager : NSObject
++(instancetype)sharedManager;
+-(void)getResourceManifestWithHandler:(void (^)(GEOResourceManifestDownload *, NSError *))handler;
+@end
+
+static NSString *searchAttributionManifestURL;
+static NSString *localizedCategoryURL;
+static BOOL fetchedManifest;
+
 %hook GEOCountryConfiguration
 
+// iOS 6
 -(id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
-    if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
-        NSData *manifestFile = [NSData dataWithContentsOfFile:@"/private/var/mobile/Library/Caches/GeoServices/ResourceManifest.pbd"];
-        if (manifestFile) {
-            NSData *resourcesData = nil;
-            PBDataReader *fileReader = [[PBDataReader alloc] initWithData:manifestFile];
-            while (!resourcesData && [fileReader hasMoreData] && ![fileReader hasError]) {
-                unsigned short tag = 0;
-                char type = 0;
-                [fileReader readTag:&tag andType:&type];
-                if (tag == 1 && type == 2) resourcesData = [fileReader readData];
-                else [fileReader skipValueWithTag:tag andType:type];
-            }
-            NSString *value = nil;
-            PBDataReader *resourcesReader = [[PBDataReader alloc] initWithData:resourcesData];
-            while (resourcesData && !value && [resourcesReader hasMoreData] && ![resourcesReader hasError]) {
-                unsigned short tag = 0;
-                char type = 0;
-                [resourcesReader readTag:&tag andType:&type];
-                if (type == 2 && ((tag == 33 && [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) || (tag == 55 && [key isEqualToString:@"GEOLocalizedCategoriesURL"]))) value = [resourcesReader readString];
-                else [resourcesReader skipValueWithTag:tag andType:type];
-            }
-            if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
-        }
+    if (!fetchedManifest) {
+        fetchedManifest = YES; // so it doesn't do it every time the func is called
+        [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] getResourceManifestWithHandler:^(GEOResourceManifestDownload *download, NSError *err) {
+            [download resources]; // just in case this triggers it to parse
+        }];
     }
+    NSString *value = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] ? searchAttributionManifestURL : [key isEqualToString:@"GEOLocalizedCategoriesURL"] ? localizedCategoryURL : nil;
+    if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
     return %orig;
 }
 
+// iOS 7
 -(id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue sourcePtr:(long long *)sourcePtr {
-    if ([key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
-        NSData *manifestFile = [NSData dataWithContentsOfFile:@"/private/var/mobile/Library/Caches/GeoServices/ResourceManifest.pbd"];
-        if (manifestFile) {
-            NSData *resourcesData = nil;
-            PBDataReader *fileReader = [[PBDataReader alloc] initWithData:manifestFile];
-            while (!resourcesData && [fileReader hasMoreData] && ![fileReader hasError]) {
-                unsigned short tag = 0;
-                char type = 0;
-                [fileReader readTag:&tag andType:&type];
-                if (tag == 1 && type == 2) resourcesData = [fileReader readData];
-                else [fileReader skipValueWithTag:tag andType:type];
-            }
-            NSString *value = nil;
-            PBDataReader *resourcesReader = [[PBDataReader alloc] initWithData:resourcesData];
-            while (resourcesData && !value && [resourcesReader hasMoreData] && ![resourcesReader hasError]) {
-                unsigned short tag = 0;
-                char type = 0;
-                [resourcesReader readTag:&tag andType:&type];
-                if (type == 2 && ((tag == 33 && [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"]) || (tag == 55 && [key isEqualToString:@"GEOLocalizedCategoriesURL"]))) value = [resourcesReader readString];
-                else [resourcesReader skipValueWithTag:tag andType:type];
-            }
-            if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
-        }
+    if (!fetchedManifest) {
+        fetchedManifest = YES; // so it doesn't do it every time the func is called
+        [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] getResourceManifestWithHandler:^(GEOResourceManifestDownload *download, NSError *err) {
+            [download resources]; // just in case this triggers it to parse
+        }];
     }
+    NSString *value = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] ? searchAttributionManifestURL : [key isEqualToString:@"GEOLocalizedCategoriesURL"] ? localizedCategoryURL : nil;
+    if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
     return %orig;
 }
 
@@ -64,17 +47,8 @@
 
 %hook GEOResources
 
--(void)dealloc {
-    objc_setAssociatedObject(self, @"searchAttributionManifestURL", nil, OBJC_ASSOCIATION_RETAIN);
-    objc_setAssociatedObject(self, @"localizedCategoryURL", nil, OBJC_ASSOCIATION_RETAIN);
-    %orig;
-}
-
-
 -(void)writeTo:(PBDataWriter*)writer {
     %orig;
-    NSString *searchAttributionManifestURL = objc_getAssociatedObject(self, @"searchAttributionManifestURL");
-    NSString *localizedCategoryURL = objc_getAssociatedObject(self, @"localizedCategoryURL");
 
     if (searchAttributionManifestURL) {
         [writer writeString:searchAttributionManifestURL forTag:33];
@@ -105,10 +79,10 @@
         [reader readTag:&tag andType:&type];
         if (tag == 33) {
             NSString *value = [reader readString];
-            if (value) objc_setAssociatedObject(resources, @"searchAttributionManifestURL", value, OBJC_ASSOCIATION_RETAIN);
+            if (value) searchAttributionManifestURL = value;
         } else if (tag == 55) {
             NSString *value = [reader readString];
-            if (value) objc_setAssociatedObject(resources, @"localizedCategoryURL", value, OBJC_ASSOCIATION_RETAIN);
+            if (value) localizedCategoryURL = value;
         }
         else {
             [reader skipValueWithTag:tag andType:type];
@@ -119,6 +93,8 @@
 }
 
 %ctor {
-    void *sym = MSFindSymbol(NULL, "_GEOResourcesReadFrom");
-    %init(_GEOResourcesReadFrom=sym);
+    if (kCFCoreFoundationVersionNumber <= 847.27) { // ios 8 and later do this fine
+        void *sym = MSFindSymbol(NULL, "_GEOResourcesReadFrom");
+        %init(_GEOResourcesReadFrom=sym);
+    }
 }
