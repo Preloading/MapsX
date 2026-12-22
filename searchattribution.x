@@ -8,11 +8,10 @@
 
 @interface GEOResourceManifestManager : NSObject
 +(instancetype)sharedManager;
+-(id)serverProxy;
 -(void)getResourceManifestWithHandler:(void (^)(GEOResourceManifestDownload *, NSError *))handler;
 @end
 
-static NSString *searchAttributionManifestURL;
-static NSString *localizedCategoryURL;
 static BOOL fetchedManifest;
 
 %hook GEOCountryConfiguration
@@ -22,10 +21,24 @@ static BOOL fetchedManifest;
     if (!fetchedManifest) {
         fetchedManifest = YES; // so it doesn't do it every time the func is called
         [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] getResourceManifestWithHandler:^(GEOResourceManifestDownload *download, NSError *err) {
-            [download resources]; // just in case this triggers it to parse
+            id resources = [download resources];
+            objc_setAssociatedObject(self, @"searchAttributionManifestURL", objc_getAssociatedObject(resources, @"searchAttributionManifestURL"), OBJC_ASSOCIATION_RETAIN);
+            objc_setAssociatedObject(self, @"localizedCategoryURL", objc_getAssociatedObject(resources, @"localizedCategoryURL"), OBJC_ASSOCIATION_RETAIN);
         }];
     }
-    NSString *value = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] ? searchAttributionManifestURL : [key isEqualToString:@"GEOLocalizedCategoriesURL"] ? localizedCategoryURL : nil;
+    NSString *value = nil;
+    BOOL isSearchKey = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"];
+    if (isSearchKey || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
+        id proxy = [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] serverProxy];
+        if ([proxy isKindOfClass:NSClassFromString(@"GEOResourceManifestServerLocalProxy")]) {
+            id resources = [(GEOResourceManifestDownload *)[proxy valueForKey:@"_resourceManifest"] resources];
+            if (isSearchKey) value = objc_getAssociatedObject(resources, @"searchAttributionManifestURL");
+            else value = objc_getAssociatedObject(resources, @"localizedCategoryURL");
+        } else {
+            if (isSearchKey) value = objc_getAssociatedObject(self, @"searchAttributionManifestURL");
+            else value = objc_getAssociatedObject(self, @"localizedCategoryURL");
+        }
+    }
     if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
     return %orig;
 }
@@ -35,10 +48,24 @@ static BOOL fetchedManifest;
     if (!fetchedManifest) {
         fetchedManifest = YES; // so it doesn't do it every time the func is called
         [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] getResourceManifestWithHandler:^(GEOResourceManifestDownload *download, NSError *err) {
-            [download resources]; // just in case this triggers it to parse
+            id resources = [download resources];
+            objc_setAssociatedObject(self, @"searchAttributionManifestURL", objc_getAssociatedObject(resources, @"searchAttributionManifestURL"), OBJC_ASSOCIATION_RETAIN);
+            objc_setAssociatedObject(self, @"localizedCategoryURL", objc_getAssociatedObject(resources, @"localizedCategoryURL"), OBJC_ASSOCIATION_RETAIN);
         }];
     }
-    NSString *value = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"] ? searchAttributionManifestURL : [key isEqualToString:@"GEOLocalizedCategoriesURL"] ? localizedCategoryURL : nil;
+    NSString *value = nil;
+    BOOL isSearchKey = [key isEqualToString:@"GEOVoltaireSearchAttributionManifestURL"];
+    if (isSearchKey || [key isEqualToString:@"GEOLocalizedCategoriesURL"]) {
+        id proxy = [[NSClassFromString(@"GEOResourceManifestManager") sharedManager] serverProxy];
+        if ([proxy isKindOfClass:NSClassFromString(@"GEOResourceManifestServerLocalProxy")]) {
+            id resources = [(GEOResourceManifestDownload *)[proxy valueForKey:@"_resourceManifest"] resources];
+            if (isSearchKey) value = objc_getAssociatedObject(resources, @"searchAttributionManifestURL");
+            else value = objc_getAssociatedObject(resources, @"localizedCategoryURL");
+        } else {
+            if (isSearchKey) value = objc_getAssociatedObject(self, @"searchAttributionManifestURL");
+            else value = objc_getAssociatedObject(self, @"localizedCategoryURL");
+        }
+    }
     if (value) return [value stringByReplacingOccurrencesOfString:@"https://" withString:@"http://"];
     return %orig;
 }
@@ -49,6 +76,8 @@ static BOOL fetchedManifest;
 
 -(void)writeTo:(PBDataWriter*)writer {
     %orig;
+    NSString *searchAttributionManifestURL = objc_getAssociatedObject(self, @"searchAttributionManifestURL");
+    NSString *localizedCategoryURL = objc_getAssociatedObject(self, @"localizedCategoryURL");
 
     if (searchAttributionManifestURL) {
         [writer writeString:searchAttributionManifestURL forTag:33];
@@ -79,10 +108,10 @@ static BOOL fetchedManifest;
         [reader readTag:&tag andType:&type];
         if (tag == 33) {
             NSString *value = [reader readString];
-            if (value) searchAttributionManifestURL = value;
+            if (value) objc_setAssociatedObject(resources, @"searchAttributionManifestURL", value, OBJC_ASSOCIATION_RETAIN);
         } else if (tag == 55) {
             NSString *value = [reader readString];
-            if (value) localizedCategoryURL = value;
+            if (value) objc_setAssociatedObject(resources, @"localizedCategoryURL", value, OBJC_ASSOCIATION_RETAIN);
         }
         else {
             [reader skipValueWithTag:tag andType:type];
