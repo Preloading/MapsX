@@ -4,8 +4,8 @@
 #import <objc/runtime.h>
 
 typedef struct PointsStruct {
-	unsigned x;
-	unsigned y;
+	int x;
+	int y;
 } PointsStruct;
 
 @interface VKTriangulator : NSObject {

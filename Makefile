@@ -20,7 +20,7 @@ MapsX_FILES = Tweak.x \
 			searchattribution.x \
 			attribution.x \
 			pois.x \
-			triangulation.xm \
+			polygons.xm \
 			landmark3d.xm \
 			directionmaps.x \
 			satellite.x \
