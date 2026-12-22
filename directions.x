@@ -210,7 +210,14 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
 
 %hook GEOCountryConfiguration
 
+// iOS 6
 - (id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue {
+    if ([key isEqualToString:@"GEOVoltaireETAURL"]) return @"http://gsp-ssl.ls.apple.com/directions.arpc";
+    return %orig;
+}
+
+// iOS 7
+- (id)defaultForKey:(NSString *)key defaultValue:(id)defaultValue sourcePtr:(long long *)sourcePtr {
     if ([key isEqualToString:@"GEOVoltaireETAURL"]) return @"http://gsp-ssl.ls.apple.com/directions.arpc";
     return %orig;
 }
