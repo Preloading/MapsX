@@ -74,7 +74,6 @@
     [self->_recievedData appendData:data];
 }
 
-
 - (void)connectionDidFinishLoading:(NSURLConnection *)connection {
     NSLog(@"[MapsX] got new shield data!");
     NSError *error = [self loadMappingsFromData:self->_recievedData];
@@ -90,6 +89,7 @@
 - (void)savePendingShieldDataFromAttempt:(int)attempt toAttempt:(int)limit {
     NSData *data = self.pendingShieldData;
     if (!data) return; // already saved it
+    [[NSFileManager defaultManager] createDirectoryAtPath:@"/private/var/mobile/Library/Caches/GeoServices" withIntermediateDirectories:YES attributes:nil error:nil];
     BOOL isDirectory = NO;
     if ([[NSFileManager defaultManager] fileExistsAtPath:@"/private/var/mobile/Library/Caches/GeoServices" isDirectory:&isDirectory] && isDirectory) {
         if ([data writeToFile:@"/private/var/mobile/Library/Caches/GeoServices/shield_maps.dat" atomically:YES]) self.pendingShieldData = nil;
