@@ -41,7 +41,7 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
             }
             GEOAddress *address = [placeRequest valueForKey:@"_address"]; // if it has it.
             if (address) {
-                GEOStructuredAddress *stAddress = [placeRequest valueForKey:@"_structuredAddress"];
+                GEOStructuredAddress *stAddress = [address valueForKey:@"_structuredAddress"];
                 if (stAddress) {
                     PBDataWriter *stAddressP = [[PBDataWriter alloc] init];
                     [stAddress writeTo:stAddressP];
@@ -52,7 +52,7 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
             GEOAddress *address = [placeRequest valueForKey:@"_address"];
             if (address) {
                 NSLog(@"[MapsX] has address");
-                GEOStructuredAddress *stAddress = [placeRequest valueForKey:@"_structuredAddress"];
+                GEOStructuredAddress *stAddress = [address valueForKey:@"_structuredAddress"];
                 if (stAddress) {
                     NSLog(@"[MapsX] writing structured address data ");
                     PBDataWriter *stAddressP = [[PBDataWriter alloc] init];
