@@ -178,8 +178,8 @@ static SCNetworkReachabilityRef reachabilityRef;
 // read the custom landmark icon ids from the tile, if present. ios 8 and later use this approach. apple maps now puts something else in the field that ios 6/7 look for to get the id.
 %hook GEOVectorTile
 
-- (char)_readPois:(void *)chapters {
-    char ok = %orig;
+- (BOOL)_readPois:(void *)chapters {
+    BOOL ok = %orig;
     if (!landmarkValues) landmarkValues = [[NSMutableDictionary alloc] init];
     size_t stride = (kCFCoreFoundationVersionNumber < 847.20) ? 0x48 : 0x4c;
     char *base = (char *)[self pois];
