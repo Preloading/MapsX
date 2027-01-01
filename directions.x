@@ -145,7 +145,6 @@ static NSString *writeWaypointAsTyped(PBDataWriter* writer, GEOWaypoint *waypoin
 }
 
 %group EnableDirectionsPatch
-
 %hook GEODirectionsRequest
 
 -(void)writeTo:(PBDataWriter*)writer {
