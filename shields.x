@@ -38,13 +38,13 @@ struct GEOStyleAttributes {
 struct GEOPOI {
     void *tile;
     char *label;
-    unsigned int f3, f4, f5, f6, f7;
+    uintptr_t f3, f4, f5, f6, f7;
     unsigned long long featureID;
     char f9;
     unsigned long long secondID;
     float minZoom;
     struct GEOStyleAttributes *styleAttributes;
-    int f13;
+    long f13;
     float x, y;
     unsigned char b0, b1, b2;
 };
@@ -178,10 +178,10 @@ static SCNetworkReachabilityRef reachabilityRef;
 // read the custom landmark icon ids from the tile, if present. ios 8 and later use this approach. apple maps now puts something else in the field that ios 6/7 look for to get the id.
 %hook GEOVectorTile
 
-- (char)_readPois:(void *)chapters {
-    char ok = %orig;
+- (BOOL)_readPois:(void *)chapters {
+    BOOL ok = %orig;
     if (!landmarkValues) landmarkValues = [[NSMutableDictionary alloc] init];
-    size_t stride = (kCFCoreFoundationVersionNumber < 847.20) ? 0x48 : 0x4c;
+    size_t stride = sizeof(void *) == 8 ? 0x80 : ((kCFCoreFoundationVersionNumber < 847.20) ? 0x48 : 0x4c); // check for 64-bit lmao
     char *base = (char *)[self pois];
     if (!base) return ok;
     for (unsigned int i = 0; i < [self poisCount]; i++) {
